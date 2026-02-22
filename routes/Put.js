@@ -7,7 +7,29 @@ const Nurse = require('../Model/Nurse');
 const Elderly = require('../Model/Elderly');
 const Relative = require('../Model/Relative');
 const Activity = require('../Activity/Activity');
+const Medication = require('../MED/Medication');
+const Notification = require('../Notification/Notification');
 const { authMiddleware, roleMiddleware } = require('../Login/authMiddleware');
+
+// ── helper: หา relative ที่ผูกกับ elderly แล้วสร้าง notification ──
+async function notifyRelative(elderlyId, type, title, message, refId, refModel) {
+  try {
+    const relative = await Relative.findOne({ elderlyId }).select('userId');
+    if (!relative) return;
+    await Notification.create({
+      recipient: relative.userId,
+      elderly: elderlyId,
+      type,
+      title,
+      message,
+      refId: refId || null,
+      refModel: refModel || null,
+      date: new Date()
+    });
+  } catch (err) {
+    console.error('notifyRelative error:', err.message);
+  }
+}
 
 const safeParse = (data, defaultValue) => {
   try {
@@ -413,12 +435,79 @@ router.put('/api/activities/complete/:id', async (req, res) => {
     const updatedActivity = await Activity.findByIdAndUpdate(
       req.params.id,
       { 
-        status: 'Completed', // ✅ เปลี่ยนเป็น 'Completed' เพื่อให้สัมพันธ์กับระบบ Report
+        status: 'Completed',
         completedAt: Date.now() 
       },
       { new: true }
     );
+
+    if (!updatedActivity) return res.status(404).json({ message: 'Activity not found' });
+
+    // ★ แจ้ง relative ว่ากิจกรรมเสร็จแล้ว
+    await notifyRelative(
+      updatedActivity.elderly,
+      'activity',
+      '🏃 กิจกรรมเสร็จแล้ว',
+      `"${updatedActivity.topic}" เสร็จเรียบร้อยแล้ว (${updatedActivity.startTime} – ${updatedActivity.endTime})`,
+      updatedActivity._id,
+      'Activity'
+    );
+
     res.json(updatedActivity);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ✏️ อัปเดทสถานะยาเป็น Taken
+router.put('/api/medication/taken/:id', async (req, res) => {
+  try {
+    const updatedMed = await Medication.findByIdAndUpdate(
+      req.params.id,
+      { status: 'Taken', takenAt: new Date() },
+      { new: true }
+    );
+
+    if (!updatedMed) return res.status(404).json({ message: 'Medication not found' });
+
+    // ★ แจ้ง relative ว่าให้ยาแล้ว
+    await notifyRelative(
+      updatedMed.elderly,
+      'medication',
+      '💊 ให้ยาแล้ว',
+      `ให้ยา ${updatedMed.name} (${updatedMed.quantity} ${updatedMed.unit}) เวลา ${updatedMed.time} เรียบร้อยแล้ว`,
+      updatedMed._id,
+      'Medication'
+    );
+
+    res.json(updatedMed);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ✏️ อัปเดทสถานะยาเป็น Missed
+router.put('/api/medication/missed/:id', async (req, res) => {
+  try {
+    const updatedMed = await Medication.findByIdAndUpdate(
+      req.params.id,
+      { status: 'Missed' },
+      { new: true }
+    );
+
+    if (!updatedMed) return res.status(404).json({ message: 'Medication not found' });
+
+    // ★ แจ้ง relative ว่ายาพลาด
+    await notifyRelative(
+      updatedMed.elderly,
+      'medication',
+      '⚠️ พลาดยา',
+      `ยา ${updatedMed.name} (${updatedMed.quantity} ${updatedMed.unit}) เวลา ${updatedMed.time} ยังไม่ได้รับ`,
+      updatedMed._id,
+      'Medication'
+    );
+
+    res.json(updatedMed);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

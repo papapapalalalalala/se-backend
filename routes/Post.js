@@ -13,6 +13,7 @@ const Ingredient = require('../Ingredient/Ingredient');
 const Medication = require('../MED/Medication');
 const Evaluation = require('../Evaluation/Evaluation');
 const Meal = require('../Meal/Meal');
+const Notification = require('../Notification/Notification');
 
 const crypto = require('crypto');
 const safeParse = (data, defaultValue) => {
@@ -23,6 +24,26 @@ const safeParse = (data, defaultValue) => {
     return defaultValue;
   }
 };
+
+// ── helper: หา relative ที่ผูกกับ elderly แล้วสร้าง notification ──
+async function notifyRelative(elderlyId, type, title, message, refId, refModel) {
+  try {
+    const relative = await Relative.findOne({ elderlyId }).select('userId');
+    if (!relative) return;
+    await Notification.create({
+      recipient: relative.userId,
+      elderly: elderlyId,
+      type,
+      title,
+      message,
+      refId: refId || null,
+      refModel: refModel || null,
+      date: new Date()
+    });
+  } catch (err) {
+    console.error('notifyRelative error:', err.message);
+  }
+}
 
 // ================= UPLOAD NURSE DOCUMENTS =================
 router.post(
@@ -386,7 +407,17 @@ router.post('/api/meals', authMiddleware, roleMiddleware(['admin', 'nurse']), as
     });
     const savedMeal = await newMeal.save();
 
+    // ★ แจ้ง relative ว่าพยาบาลบันทึกมื้ออาหารแล้ว
     const mealNames = { breakfast: 'เช้า', lunch: 'กลางวัน', dinner: 'เย็น', snack: 'ว่าง' };
+    await notifyRelative(
+      elderly,
+      'meal',
+      `🍽️ บันทึกมื้อ${mealNames[mealType] || mealType}แล้ว`,
+      `บันทึกมื้อ${mealNames[mealType] || mealType}เรียบร้อย (${savedMeal.totalCalories} Kcal)`,
+      savedMeal._id,
+      'Meal'
+    );
+
     res.status(201).json({
       message: `บันทึกมื้อ${mealNames[mealType] || mealType}เรียบร้อย (${savedMeal.totalCalories} Kcal)`,
       data: savedMeal

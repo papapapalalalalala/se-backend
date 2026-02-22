@@ -16,6 +16,9 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const MONGODB_URI = process.env.MONGODB_URI ;
 
+const notificationRoutes = require('./routes/NotificationRoutes');
+app.use(notificationRoutes);
+
 // Middleware
 app.use(cors());
 app.use(express.json());
