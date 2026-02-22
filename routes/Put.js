@@ -6,8 +6,8 @@ const User = require('../Model/User');
 const Nurse = require('../Model/Nurse');
 const Elderly = require('../Model/Elderly');
 const Relative = require('../Model/Relative');
-const Admin = require('../Model/Admin');
-const { authMiddleware , roleMiddleware} = require('../Login/authMiddleware');
+const Activity = require('../Activity/Activity');
+const { authMiddleware, roleMiddleware } = require('../Login/authMiddleware');
 
 const safeParse = (data, defaultValue) => {
   try {
@@ -21,7 +21,7 @@ const safeParse = (data, defaultValue) => {
 
 // ==================== UPDATE ROUTES ====================
 
-// ✏️ อัพเดท Nurse (สำหรับ settings)
+// ✏️ อัปเดท Nurse (สำหรับ settings)
 router.put('/api/users/nurses/:id', authMiddleware, roleMiddleware(['admin']),
   upload.fields([
     { name: 'profileImage', maxCount: 1 },
@@ -41,8 +41,8 @@ router.put('/api/users/nurses/:id', authMiddleware, roleMiddleware(['admin']),
         return res.status(404).json({ message: 'Nurse not found' });
       }
 
-      // ✏️ อัพเดท User fields (name, email, phone, address)
-      // ❗ ห้ามแก้ไข password ผ่าน route นี้
+      // ✏️ อัปเดท User fields (name, email, phone, address)
+      // ⚠ ห้ามแก้ password ผ่าน route นี้
       const { name, email, phone, address, specialization, yearsOfExperience, password } = req.body;
       
       if (password !== undefined) {
@@ -58,7 +58,7 @@ router.put('/api/users/nurses/:id', authMiddleware, roleMiddleware(['admin']),
         await user.save();
       }
 
-      // ✏️ อัพเดท Nurse fields
+      // ✏️ อัปเดท Nurse fields
       if (specialization !== undefined) nurse.specialization = specialization;
       if (yearsOfExperience !== undefined) nurse.yearsOfExperience = Number(yearsOfExperience);
 
@@ -75,12 +75,12 @@ router.put('/api/users/nurses/:id', authMiddleware, roleMiddleware(['admin']),
       }
 
       if (req.files?.licenseImage) {
-        // ❗ เก็บรูปเก่า ไม่ลบอัตโนมัติ (ให้ user ลบเอง)
+        // เก็บรูปเก่า ไม่ลบอัตโนมัติ (ให้ user ลบเอง)
         nurse.licenseImage = req.files.licenseImage[0].path;
       }
 
       if (req.files?.certificateImages) {
-        // ❗ เก็บรูปเก่า ไม่ลบอัตโนมัติ (ให้ user ลบเอง)
+        // เก็บรูปเก่า ไม่ลบอัตโนมัติ (ให้ user ลบเอง)
         nurse.certificateImages = req.files.certificateImages.map(f => f.path);
       }
 
@@ -101,7 +101,7 @@ router.put('/api/users/nurses/:id', authMiddleware, roleMiddleware(['admin']),
   }
 );
 
-// ✏️ อัพเดท Elderly (สำหรับ settings)
+// ✏️ อัปเดท Elderly (สำหรับ settings)
 router.put('/api/users/elderly/:id', authMiddleware, roleMiddleware(['admin']),
   upload.fields([{ name: 'profileImage', maxCount: 1 }]),
   async (req, res) => {
@@ -117,8 +117,8 @@ router.put('/api/users/elderly/:id', authMiddleware, roleMiddleware(['admin']),
         return res.status(404).json({ message: 'Elderly not found' });
       }
 
-      // ✏️ อัพเดท Elderly fields
-      // ❗ ห้ามแก้ไข password ผ่าน route นี้
+      // ✏️ อัปเดท Elderly fields
+      // ⚠ ห้ามแก้ password ผ่าน route นี้
       const { name, email, phone, address, dateOfBirth, age, weight, height, allergies, medicalConditions, medications, password } = req.body;
       
       if (password !== undefined) {
@@ -173,7 +173,7 @@ router.put('/api/users/elderly/:id', authMiddleware, roleMiddleware(['admin']),
   }
 );
 
-// ✏️ อัพเดท Relative (สำหรับ settings)
+// ✏️ อัปเดท Relative (สำหรับ settings)
 router.put('/api/users/relatives/:id', authMiddleware, roleMiddleware(['admin']),
   upload.fields([{ name: 'profileImage', maxCount: 1 }]),
   async (req, res) => {
@@ -189,8 +189,8 @@ router.put('/api/users/relatives/:id', authMiddleware, roleMiddleware(['admin'])
         return res.status(404).json({ message: 'Relative not found' });
       }
 
-      // ✏️ อัพเดท Relative fields
-      // ❗ ห้ามแก้ไข password ผ่าน route นี้
+      // ✏️ อัปเดท Relative fields
+      // ⚠ ห้ามแก้ password ผ่าน route นี้
       const { name, email, phone, address, relationship, relationshipDetail, password } = req.body;
       
       if (password !== undefined) {
@@ -241,7 +241,7 @@ router.put('/api/users/relatives/:id', authMiddleware, roleMiddleware(['admin'])
 );
 
 // ✏️ Assign Nurse ให้ Elderly
-router.put('/api/elderly/assign-nurse',authMiddleware, roleMiddleware(['admin']), async (req, res) => {
+router.put('/api/elderly/assign-nurse', authMiddleware, roleMiddleware(['admin']), async (req, res) => {
   try {
     const { elderlyId, nurseId } = req.body;
 
@@ -251,7 +251,7 @@ router.put('/api/elderly/assign-nurse',authMiddleware, roleMiddleware(['admin'])
     const newNurse = await Nurse.findById(nurseId);
     if (!newNurse) return res.status(404).json({ message: 'Nurse not found' });
 
-    // ❗ ถ้ามีพยาบาลอยู่แล้ว → เอาออกก่อน
+    // ถ้ามีพยาบาลอยู่แล้ว → เอาออกก่อน
     if (elderly.assignedNurse) {
       const oldNurse = await Nurse.findById(elderly.assignedNurse);
 
@@ -263,7 +263,7 @@ router.put('/api/elderly/assign-nurse',authMiddleware, roleMiddleware(['admin'])
       elderly.assignedNurse = null;
     }
 
-    // ❗ เช็ค nurse ใหม่ว่าเต็มไหม
+    // เช็ค nurse ใหม่ว่าเต็มหรือยัง
     const MAX_PATIENTS = 3;
     if (newNurse.patientCount >= MAX_PATIENTS) {
       return res.status(400).json({ message: 'Nurse is full' });
@@ -286,8 +286,9 @@ router.put('/api/elderly/assign-nurse',authMiddleware, roleMiddleware(['admin'])
     res.status(500).json({ message: 'Server error' });
   }
 });
+
 // ✏️ Deselect Nurse ออกจาก Elderly
-router.put('/api/elderly/deselect-nurse',authMiddleware, roleMiddleware(['admin']), async (req, res) => {
+router.put('/api/elderly/deselect-nurse', authMiddleware, roleMiddleware(['admin']), async (req, res) => {
   try {
     const { elderlyId } = req.body;
 
@@ -338,7 +339,7 @@ router.put('/api/admins/:id', authMiddleware, roleMiddleware(['admin']), upload.
     const { username, email, password } = req.body;
     if (username !== undefined) admin.username = username;
     if (email !== undefined) admin.email = email;
-    // ❗ ห้ามแก้ไข password ผ่าน route นี้ (ต้องใช้ change-password endpoint แทน)
+    // ⚠ ห้ามแก้ password ผ่าน route นี้ (ต้องใช้ change-password endpoint แทน)
     if (password !== undefined && password !== '') {
       return res.status(403).json({ message: 'Password cannot be updated here. Please use change-password endpoint.' });
     }
@@ -357,6 +358,69 @@ router.put('/api/admins/:id', authMiddleware, roleMiddleware(['admin']), upload.
   } catch (err) {
     console.error('Update Admin Error:', err);
     res.status(500).json({ message: 'Error updating admin', error: err.message });
+  }
+});
+
+const bcrypt = require('bcryptjs');
+
+// ✏️ Admin ตั้งรหัสให้ User (relative / nurse / elderly)
+router.put(
+  '/api/users/:userId/change-password',
+  authMiddleware,
+  roleMiddleware(['admin']),
+  async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { newPassword } = req.body;
+
+      if (!mongoose.Types.ObjectId.isValid(userId)) {
+        return res.status(400).json({ message: 'Invalid user id' });
+      }
+
+      if (!newPassword) {
+        return res.status(400).json({ message: 'New password is required' });
+      }
+
+      const user = await User.findById(userId).select('+password');
+      if (!user) {
+        return res.status(404).json({ message: 'User not found' });
+      }
+
+      // hash password ใหม่
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+      user.password = hashedPassword;
+      await user.save();
+
+      res.status(200).json({
+        message: 'Password updated successfully'
+      });
+
+    } catch (error) {
+      console.error('Change Password Error:', error);
+      res.status(500).json({
+        message: 'Error changing password',
+        error: error.message
+      });
+    }
+  }
+);
+
+// ✏️ อัปเดทสถานะกิจกรรมเป็น Completed
+router.put('/api/activities/complete/:id', async (req, res) => {
+  try {
+    const updatedActivity = await Activity.findByIdAndUpdate(
+      req.params.id,
+      { 
+        status: 'Completed', // ✅ เปลี่ยนเป็น 'Completed' เพื่อให้สัมพันธ์กับระบบ Report
+        completedAt: Date.now() 
+      },
+      { new: true }
+    );
+    res.json(updatedActivity);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
 });
 

@@ -1,56 +1,40 @@
 const mongoose = require('mongoose');
 
-// Activity Schema - เก็บกิจกรรมพร้อมค่า kcal ต่อ นาที
 const activitySchema = new mongoose.Schema({
   elderly: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Elderly',
     required: true
   },
-  //หัวข้อ
   topic: {
-        type: String,
-        required: true
-    },
-  //รายละเอียด
+    type: String,
+    required: true
+  },
   description: {
-        type: String,
-        default: ""
-    },
-  //เวลาเริ่ม
+    type: String
+  },
   startTime: {
-        type: String, 
-        required: true
-    },
-  //เวลาเสร็จ
+    type: String,
+    required: true
+  },
   endTime: {
-        type: String,
-        required: true
-    },
-  //วันที่ของกิจกรรม
+    type: String,
+    required: true
+  },
   date: {
     type: Date,
-    required: true,
-    default: Date.now 
+    default: Date.now
   },
-  //สถานะงาน
   status: {
     type: String,
-    enum: ['Upcoming', 'completed'],
+    enum: ['Upcoming', 'In Progress', 'Completed', 'Cancelled'],
     default: 'Upcoming'
   },
-  //Timestamp
-  completedAt: {
-    type: Date,
-    default: null
-  },
+  // ★ เพิ่ม: แคลอรี่ที่เผาผลาญจากกิจกรรมนี้
+  caloriesBurned: {
+    type: Number,
+    default: 0
+  }
+}, { timestamps: true });
 
-  createdAt: {
-        type: Date,
-        default: Date.now
-    }
-});
-
-const Activity = mongoose.model('Activity', activitySchema);
-
-module.exports = Activity;
+module.exports = mongoose.model('Activity', activitySchema);
